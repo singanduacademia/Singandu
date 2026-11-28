@@ -40,3 +40,13 @@ const chk=()=>navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).c
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
 setInterval(chk,30*60*1000);chk();
 })();
+
+// ---- bandeau « hors ligne » ----
+(function(){const b=document.createElement('div');b.id='sOff';
+b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:10000;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px;text-align:center;font-size:.82rem;font-weight:600;color:#fff;transform:translateY(-110%);transition:transform .25s';
+document.body.appendChild(b);let t=null;
+const show=(x,c,auto)=>{b.textContent=x;b.style.background=c;b.style.transform='none';clearTimeout(t);if(auto)t=setTimeout(()=>{b.style.transform='translateY(-110%)'},2500)};
+addEventListener('offline',()=>show('Hors ligne : certaines fonctions sont indisponibles','#b3261e',false));
+addEventListener('online',()=>show('Connexion rétablie','#0f7a4a',true));
+if(!navigator.onLine)show('Hors ligne : certaines fonctions sont indisponibles','#b3261e',false);
+})();
