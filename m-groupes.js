@@ -1,4 +1,4 @@
-// m-groupes.js (v8) — discussion façon WhatsApp : l'apprenant ne voit que son formateur ; le formateur écrit à tous sans voir les noms ; l'admin gère tout
+// m-groupes.js (v9) — discussion façon WhatsApp : l'apprenant ne voit que son formateur ; le formateur écrit à tous sans voir les noms ; l'admin gère tout
 (function(){
 const U=()=>auth.currentUser,isAd=()=>!!U()&&U().email===ADMIN,mail=()=>((U()&&U().email)||'').toLowerCase();
 let dict=false,pres={},unP=null,lp=null,txt={},cur=null,unM=[],list=[],names={},view='box',box=null,pend='',cache=[],first=true,rec=null,tmr=null,recBase='';
@@ -105,6 +105,14 @@ const audioHtml=m=>{const id=m.id||'x',h=Array.from({length:22},(_,i)=>6+((id.ch
 return`<div class="gau"><button class="gpl" type="button" data-pl="${esc(id)}" aria-label="Écouter">▶</button><span class="gwv">${h.map(x=>`<i style="height:${x}px"></i>`).join('')}</span><small>${Math.floor(sc/60)}:${String(sc%60).padStart(2,'0')}</small><button class="sp" type="button" data-tx="${esc(id)}" aria-label="Voir le texte">Aa</button></div><p hidden data-t="${esc(id)}">${lk(m.t)}</p>`};
 const rxHtml=m=>{const r=m.r||{},c={};Object.values(r).forEach(k=>{if(RX[k])c[k]=(c[k]||0)+1});const me=r[U().uid],ks=Object.keys(c);if(!ks.length)return'';
 return`<div class="grx">${ks.map(k=>`<span class="${me===k?'me':''}">${RX[k][0]}${staff()?' '+RX[k][1]+' · '+c[k]:(c[k]>1?' '+c[k]:'')}</span>`).join('')}</div>`};
+const aus={};let curA=null;
+const durF=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const auHtml=m=>{const id=m.id||'x',h=Array.from({length:22},(_,i)=>6+((id.charCodeAt(i%id.length)*7+i*13)%18));
+return`<div class="gau"><button class="gpl" type="button" data-au="${esc(id)}" aria-label="Écouter">▶</button><span class="gwv">${h.map(x=>`<i style="height:${x}px"></i>`).join('')}</span><small>${durF(m.d||0)}</small></div>`};
+function playA(b){const wv=b.parentNode.querySelector('.gwv');
+if(curA){const same=curA.id===b.dataset.au;curA.a.pause();curA.b.textContent='▶';curA.w.classList.remove('on');curA=null;if(same)return}
+const a=new Audio(aus[b.dataset.au]);curA={a,b,w:wv,id:b.dataset.au};b.textContent='⏸';wv.classList.add('on');
+const fin=()=>{b.textContent='▶';wv.classList.remove('on');if(curA&&curA.a===a)curA=null};a.onended=fin;a.onerror=fin;a.play().catch(fin)}
 const onl=ms=>!!ms&&Date.now()-ms<150000;
 function playV(b){if(!window.speechSynthesis)return;const wv=b.parentNode.querySelector('.gwv');
 if(speechSynthesis.speaking){speechSynthesis.cancel();document.querySelectorAll('.gwv.on').forEach(x=>x.classList.remove('on'));document.querySelectorAll('.gpl').forEach(x=>x.textContent='▶');return}
@@ -113,7 +121,7 @@ wv.classList.add('on');b.textContent='⏸';u.onend=u.onerror=()=>{wv.classList.r
 function paint(ms){const me=U().uid;
 $('#gM').innerHTML=ms.map(m=>{const mine=m.uid===me,h=m.cree?new Date(m.cree.seconds*1e3).toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'}):'';
 const who=mine&&!isAd()?'':(esc(m.p||'')+(isAd()&&names[m.uid]?' ('+esc(names[m.uid])+')':''));
-txt[m.id]=m.t;return`<div class="gm ${mine?'me':''}" data-id="${esc(m.id)}" data-me="${mine?1:0}">${who?`<b>${who}</b>`:''}${m.img?`<img src="${esc(m.img)}" alt="">`:''}${m.t?(m.v?audioHtml(m):`<p>${lk(m.t)}</p>`):''}${m.f?`<a href="${esc(m.f)}" target="_blank" rel="noopener">📎 ${esc(m.fn)}</a>`:''}${m.fd?`<a href="${esc(m.fd)}" download="${esc(m.fn)}">📎 ${esc(m.fn)}</a>`:''}${rxHtml(m)}<div class="gma">${m.t&&!mine?`<button class="sp" type="button" data-sp="${esc(m.t)}" aria-label="Écouter">🔊</button>`:''}${isAd()?`<button class="sp" type="button" data-del="${m.id}" aria-label="Supprimer">🗑</button>`:''}<small>${h}</small></div></div>`}).join('')||'<p class="mu" style="text-align:center;margin-top:20px">Aucun message.</p>';$('#gM').scrollTop=1e6}
+txt[m.id]=m.t;if(m.au)aus[m.id]=m.au;return`<div class="gm ${mine?'me':''}" data-id="${esc(m.id)}" data-me="${mine?1:0}">${who?`<b>${who}</b>`:''}${m.img?`<img src="${esc(m.img)}" alt="">`:''}${m.au?auHtml(m):''}${m.t?(m.v?audioHtml(m):`<p>${lk(m.t)}</p>`):''}${m.f?`<a href="${esc(m.f)}" target="_blank" rel="noopener">📎 ${esc(m.fn)}</a>`:''}${m.fd?`<a href="${esc(m.fd)}" download="${esc(m.fn)}">📎 ${esc(m.fn)}</a>`:''}${rxHtml(m)}<div class="gma">${m.t&&!mine?`<button class="sp" type="button" data-sp="${esc(m.t)}" aria-label="Écouter">🔊</button>`:''}${isAd()?`<button class="sp" type="button" data-del="${m.id}" aria-label="Supprimer">🗑</button>`:''}<small>${h}</small></div></div>`}).join('')||'<p class="mu" style="text-align:center;margin-top:20px">Aucun message.</p>';$('#gM').scrollTop=1e6}
 // Formateur : un seul fil ; ses messages partent chez tous, les réponses arrivent sous le surnom de l'apprenant
 function stream(){const by={};
 const draw=()=>{const seen=new Set(),all=[];const first={};Object.keys(by).forEach(u=>by[u].forEach(m=>{if(m.bid){if(seen.has(m.bid)){const f=first[m.bid];f.r=Object.assign({},f.r,m.r);return}seen.add(m.bid);m={...m,r:Object.assign({},m.r)};first[m.bid]=m}all.push(m)}));
@@ -134,7 +142,8 @@ const c=e.target.closest('[data-g]');if(!c)return;cur=list.find(g=>g.id===c.data
 $('#gL').hidden=true;$('#gR').hidden=false;
 if(isAd())db.collection('groupes_admin').doc(cur.id).get().then(d=>{names=d.exists?(d.data().noms||{}):{};if(cur&&view==='mb')members();else if(cur)paint(cache)}).catch(()=>{});
 go(md()==='ouvert'?'salon':isAd()?'mb':'box',U().uid)};
-$('#gM').onclick=async e=>{const pl=e.target.closest('[data-pl]'),tx=e.target.closest('[data-tx]');if(pl){playV(pl);return}if(tx){const p=$('#gM').querySelector('[data-t="'+tx.dataset.tx+'"]');if(p)p.hidden=!p.hidden;return}
+$('#gM').onclick=async e=>{const pa=e.target.closest('[data-au]');if(pa){playA(pa);return}
+const pl=e.target.closest('[data-pl]'),tx=e.target.closest('[data-tx]');if(pl){playV(pl);return}if(tx){const p=$('#gM').querySelector('[data-t="'+tx.dataset.tx+'"]');if(p)p.hidden=!p.hidden;return}
 const s=e.target.closest('[data-sp]'),d=e.target.closest('[data-del]');
 if(s&&window.speechSynthesis){if(speechSynthesis.speaking)speechSynthesis.cancel();else say(s.dataset.sp)}
 if(d&&confirm('Supprimer ce message ?')){try{await col().doc(d.dataset.del).delete()}catch(x){wait($('#gE'),'Suppression refusée.')}}};
@@ -146,20 +155,29 @@ $('#gM').addEventListener('touchstart',e=>{const el=e.target.closest('.gm');if(!
 ['touchend','touchmove','touchcancel'].forEach(t=>$('#gM').addEventListener(t,()=>{if(lp){clearTimeout(lp);lp=null}},{passive:true}));
 $('#gM').addEventListener('contextmenu',e=>{const el=e.target.closest('.gm');if(el){e.preventDefault();rxMenu(el)}});
 async function bcast(t,x){const ms=cur.membres||[];if(!ms.length)throw new Error('vide');
-const bid=Date.now().toString(36)+Math.random().toString(36).slice(2,6),b=db.batch();
-ms.forEach(u=>b.set(bref(u).doc(),{uid:U().uid,p:'Formateur',t:t.slice(0,1000),...(x||{}),tous:true,bid,cree:TS()}));await b.commit()}
+const bid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+for(let i=0;i<ms.length;i+=8){const b=db.batch();ms.slice(i,i+8).forEach(u=>b.set(bref(u).doc(),{uid:U().uid,p:'Formateur',t:t.slice(0,1000),...(x||{}),tous:true,bid,cree:TS()}));await b.commit()}}
 async function send(x){const t=$('#gI').value.trim();x=x||(pend?{img:pend}:null);if(!t&&!x)return;if(dict&&t&&!(x&&x.fd))x=Object.assign({},x||{},{v:1});
 if(isProf()&&view==='stream')await bcast(t,x);else await col().add({uid:U().uid,p:pseudo(),t:t.slice(0,1000),...(x||{}),cree:TS()});
 $('#gI').value='';pend='';dict=false;$('#gPv').hidden=true;sync()}
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function sync(){const has=$('#gI').value.trim()||pend,b=$('#gS'),m=rec?'stop':(has?'send':(SR?'mic':'send'));
+const MR=!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+function sync(){const has=$('#gI').value.trim()||pend,b=$('#gS'),m=rec?'stop':(has?'send':(MR?'mic':'send'));
 b.dataset.m=m;b.className='gsend'+(rec?' on':'');b.innerHTML=m==='send'?ICO.send:m==='stop'?ICO.stop:ICO.mic;b.disabled=(m==='send'&&!has)}
-function mic(){recBase=$('#gI').value.trim();rec=new SR();rec.lang='fr-FR';rec.interimResults=true;rec.continuous=true;
-rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$('#gI').value=(recBase+' '+t).trim();dict=true;sync()};
-rec.onend=()=>{rec=null;if(tmr){clearInterval(tmr);tmr=null}$('#gRec').hidden=true;sync();if(dict&&$('#gI').value.trim())$('#gS').click()};
-rec.onerror=()=>wait($('#gE'),'Micro indisponible : autorisez-le dans le navigateur.');
-let s=0;$('#gRt').textContent='0:00';tmr=setInterval(()=>{s++;$('#gRt').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},1000);
-$('#gRec').hidden=false;try{rec.start()}catch(e){}sync()}
+async function mic(){if(rec)return;recBase=$('#gI').value.trim();
+if(!MR)return wait($('#gE'),'Enregistrement vocal non pris en charge sur ce navigateur.');
+let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return wait($('#gE'),'Micro refusé : autorisez-le dans les réglages du navigateur.')}
+const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x))||'';
+const mr=new MediaRecorder(st,Object.assign({audioBitsPerSecond:24000},mt?{mimeType:mt}:{})),ch=[],t0=Date.now();let keep=true;
+mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());if(tmr){clearInterval(tmr);tmr=null}$('#gRec').hidden=true;rec=null;sync();
+if(!keep||!ch.length)return;const d=Math.max(1,Math.round((Date.now()-t0)/1000));
+try{const b=new Blob(ch,{type:mr.mimeType||mt||'audio/webm'});
+const url=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b)});
+if(url.length>650000)return wait($('#gE'),'Message vocal trop long.');
+await send({au:url,d})}catch(e){wait($('#gE'),'Échec de l’envoi du message vocal.')}};
+rec={stop(){if(mr.state!=='inactive')mr.stop()},abort(){keep=false;if(mr.state!=='inactive')mr.stop()}};
+let sc=0;$('#gRt').textContent='0:00';tmr=setInterval(()=>{sc++;$('#gRt').textContent=Math.floor(sc/60)+':'+String(sc%60).padStart(2,'0');if(sc>=90&&rec)rec.stop()},1000);
+$('#gRec').hidden=false;mr.start();sync()}
 $('#gS').onclick=()=>{const m=$('#gS').dataset.m;if(m==='stop'){rec&&rec.stop()}else if(m==='mic')mic();else send().catch(()=>wait($('#gE'),'Échec de l’envoi.'))};
 $('#gRx').onclick=()=>{if(rec){dict=false;rec.onresult=null;$('#gI').value=recBase;try{rec.abort()}catch(e){}}};
 $('#gI').oninput=()=>{if(!$('#gI').value.trim())dict=false;sync()};$('#gI').onkeydown=e=>{if(e.key==='Enter'&&$('#gS').dataset.m==='send')$('#gS').click()};
