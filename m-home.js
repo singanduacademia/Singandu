@@ -36,7 +36,7 @@ const bh=q('#bn [data-t="home"]'),bf=q('#bn [data-t="form"]');
 if(bh)bh.hidden=false;
 if(bf)[...bf.childNodes].forEach(n=>{if(n.nodeType===3&&/Apprendre/.test(n.textContent))n.textContent='Formations'});
 const toForm=()=>{const b=q('#bn [data-t="form"]');if(b)b.click()};
-function goHome(){if(!bh)return;bh.click();setTimeout(()=>{if(!P.classList.contains('on')){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p===P));P.hidden=false;document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b===bh))}},60)}
+function goHome(){if(!bh)return;try{if(typeof show==='function')show('home');else bh.click()}catch(e){bh.click()}setTimeout(()=>{if(!P.classList.contains('on')){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p===P));P.hidden=false;document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b===bh))}},60)}
 let t0=0;
 async function load(u){if(Date.now()-t0<60000)return;t0=Date.now();
 const nm=(u.displayName||'').trim().split(/\s+/)[0]||'';q('#hmH').innerHTML='Bonjour'+(nm?', '+esc(nm):'')+' 👋';
